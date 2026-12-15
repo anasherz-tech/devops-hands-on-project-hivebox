@@ -1,0 +1,30 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hivebox-deployment
+  labels:
+    app: hivebox
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: hivebox
+  template:
+    metadata:
+      labels:
+        app: hivebox
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - name: hivebox
+        image: hivebox:v0.3.0
+        resources:
+          requests:
+            memory: "40Mi"
+            cpu: "10m"
+            ephemeral-storage: "50Mi"
+          limits:
+            memory: "90Mi"
+        ports:
+        - containerPort: 5000
+  
