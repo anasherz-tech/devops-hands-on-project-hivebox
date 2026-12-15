@@ -17,7 +17,7 @@ spec:
       automountServiceAccountToken: false
       containers:
       - name: hivebox
-        image: hivebox:v0.3.0
+        image: ghcr.io/anasherz-tech/devops-hands-on-project-hivebox:v0.4.0
         resources:
           requests:
             memory: "40Mi"
@@ -27,4 +27,3 @@ spec:
             memory: "90Mi"
         ports:
         - containerPort: 5000
-  
