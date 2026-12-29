@@ -1,7 +1,9 @@
 """Endpoint: /version and Endpoint: /temperature"""
 import os
+import json
 import datetime as dt
 import requests
+import valkey
 from flask import Flask
 from prometheus_flask_exporter import PrometheusMetrics
 from project import VERSION
@@ -12,6 +14,10 @@ metrics = PrometheusMetrics(app)
 SENSEBOX_IDS = os.getenv("SENSEBOX_IDS" , default="5eba5fbad46fb8001b799786,"
 "5c21ff8f919bf8001adf2488,"
 "5ade1acf223bd80019a1011c").split(",")
+
+valkey_host = os.getenv("VALKEY_HOST", default="localhost")
+client = valkey.Valkey(host=valkey_host, port=6379, decode_responses=True)
+
 @app.route("/version")
 def print_version():
     """Return the version of the app"""
@@ -22,7 +28,10 @@ def print_version():
 def avg_temp():
     """ Return current average temperature based on all senseBox data and Ensure that 
     the data is no older than 1 hour. """
-
+    cached = client.get("avg_fresh_sensors:status")
+    if cached is not None:
+        return  json.loads(cached)
+    # fetch and compute avg_fresh_sensors and status
     fresh_sensors = []
     for sensebox_id in SENSEBOX_IDS:
         try:
@@ -49,5 +58,7 @@ def avg_temp():
             status = "Good"
         elif int_temperature <= 10:
             status = "Too Cold"
-        return {"temperature":avg_fresh_sensors, "status":status}
+        result = {"temperature":avg_fresh_sensors, "status":status}
+        client.set("avg_fresh_sensors:status", json.dumps(result), ex=300)
+        return result
     return {"temperature":"No fresh temperature data available"}
